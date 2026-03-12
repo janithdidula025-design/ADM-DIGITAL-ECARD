@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="si">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ADM Admin - Secure Panel</title>
+    <link rel="manifest" href="manifest.json">
+    <style>
+        body { font-family: sans-serif; background: #050811; color: white; text-align: center; padding: 20px; margin: 0; }
+        .card { background: #12182b; padding: 30px 20px; border-radius: 35px; border: 1px solid #50e3c2; max-width: 360px; margin: auto; position: relative; }
+        .logo-preview { width: 100px; height: 100px; border-radius: 50%; border: 3px solid #50e3c2; margin-bottom: 20px; object-fit: cover; }
+        input { width: 90%; padding: 15px; margin: 10px 0; border-radius: 15px; border: 1px solid #333; background: #000; color: #fff; text-align: center; outline: none; }
+        .btn { width: 100%; padding: 18px; border-radius: 15px; border: none; font-weight: bold; cursor: pointer; font-size: 1rem; margin-top: 12px; }
+        .btn-update { background: #50e3c2; color: #050811; }
+        .btn-wa { background: #25D366; color: white; margin-top: 35px; }
+        .btn-sms { background: #fff; color: #000; }
+        .limit-info { font-size: 0.7rem; color: #ff4757; margin-top: 15px; opacity: 0.8; }
+        
+        /* Lock Overlay */
+        #lockScreen { display: none; position: absolute; top: 0; left: 0; width: 100%; height: 100%; background: #000; border-radius: 35px; z-index: 10; justify-content: center; align-items: center; flex-direction: column; }
+    </style>
+</head>
+<body>
+    <div class="card">
+        <div id="lockScreen">
+            <h2 style="color: #ff4757;">⛔ ACCESS LOCKED</h2>
+            <p style="font-size: 0.9rem; padding: 0 20px;">ඔබේ වාර 100,000 සීමාව අවසන් වී ඇත. කරුණාකර සහාය ලබාගන්න.</p>
+        </div>
+
+        <img id="prev" src="https://raw.githubusercontent.com/janithdidula025-design/adm-vcard/main/logo.jpg" class="logo-preview">
+        <h3 style="margin:0; color:#50e3c2;">ADM ADMIN APP</h3>
+        
+        <p style="font-size: 0.8rem; margin-top: 20px; opacity:0.7;">LOGO එක වෙනස් කරන්න</p>
+        <input type="text" id="logoInp" placeholder="Paste URL">
+        <button class="btn btn-update" onclick="updateLogo()">💾 UPDATE LOGO</button>
+
+        <hr style="opacity: 0.1; margin: 30px 0;">
+
+        <p style="font-size: 0.8rem; opacity: 0.7;">E-CARD එක යවන්න</p>
+        <input type="tel" id="phone" placeholder="07XXXXXXXX" inputmode="numeric" maxlength="10">
+        <button class="btn btn-wa" onclick="send('wa')">📲 SEND WHATSAPP</button>
+        <button class="btn btn-sms" onclick="send('sms')">💬 SEND SMS</button>
+        
+        <div class="limit-info" id="usageInfo">භාවිතය: 0 / 100,000</div>
+    </div>
+
+    <script>
+        const MAX_LIMIT = 100000;
+
+        window.onload = () => {
+            checkLimit();
+            let s = localStorage.getItem('adm_logo');
+            if(s) { document.getElementById('prev').src = s; document.getElementById('logoInp').value = s; }
+            if ('serviceWorker' in navigator) { navigator.serviceWorker.register('sw.js'); }
+        };
+
+        function checkLimit() {
+            let count = parseInt(localStorage.getItem('adm_send_count')) || 0;
+            document.getElementById('usageInfo').innerText = `භාවිතය: ${count.toLocaleString()} / 100,000`;
+            if(count >= MAX_LIMIT) {
+                document.getElementById('lockScreen').style.display = 'flex';
+            }
+        }
+
+        function updateLogo() {
+            let val = document.getElementById('logoInp').value;
+            if(val) { localStorage.setItem('adm_logo', val); document.getElementById('prev').src = val; alert("Logo Updated!"); }
+        }
+
+        function send(mode) {
+            let count = parseInt(localStorage.getItem('adm_send_count')) || 0;
+            if(count >= MAX_LIMIT) return;
+
+            let num = document.getElementById('phone').value;
+            if(num.length < 10) return alert("අංකය පරීක්ෂා කරන්න!");
+
+            // Count එක වැඩි කරනවා
+            localStorage.setItem('adm_send_count', count + 1);
+            checkLimit();
+
+            let link = window.location.href.replace('admin.html', 'index.html');
+            let msg = encodeURIComponent(`ආයුබෝවන්! 👋\nADM Higher Education Digital Card එක මෙතනින් ලබාගන්න:\n🔗 ${link}`);
+            
+            if(mode === 'wa') {
+                let f = num.startsWith('0') ? '94' + num.substring(1) : num;
+                window.open(`https://wa.me/${f}?text=${msg}`);
+            } else {
+                window.open(`sms:${num}?body=${msg}`);
+            }
+        }
+    </script>
+</body>
+</html>
